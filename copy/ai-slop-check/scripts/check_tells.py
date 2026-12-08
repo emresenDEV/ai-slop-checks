@@ -42,6 +42,20 @@ RULES = {
     'reveal':      'stock reveal or honesty interjection ("what nobody tells you", "honestly", "then I realized")',
     'assistant':   'leaked chatbot phrasing ("as an AI language model", "I hope this helps")',
     'title-template': '"From X to Y" title or "Master X in N days" template',
+    # Added 2026-12-06 from Wikipedia:Signs of AI writing (see references/wikipedia-signs-of-ai-writing.md).
+    'puffery':     'significance inflation ("plays a pivotal role", "stands as a testament", "marks a shift")',
+    'ing-tail':    'superficial "-ing" tail tacked on with a comma (", highlighting its commitment to...")',
+    'copula':      'avoids plain is/has ("serves as a", "stands as", "boasts")',
+    'vague-source': 'vague attribution or inflated consensus ("experts say", "studies show", "industry reports")',
+    'disclaimer':  'chatbot source disclaimer ("based on available information", "should not be confused with")',
+    'wrap-up':     'formula wrap-up ("In summary", "In conclusion", "Overall,", "Despite these challenges")',
+    'ai-vocab':    'two or more Wikipedia-listed AI vocabulary words in one block',
+    'stiff-word':  'stiff synonym where the plain word reads human ("utilize" for "use")',
+    'uniform':     'four or more sentences of nearly the same length (weak signal)',
+    'placeholder': 'unfilled template text or chatbot citation artifact ("[Your Name]", "oaicite", "utm_source=chatgpt.com")',
+    'markdown':    'Markdown left in HTML or plain-text copy ("**bold**", "## ", "[text](url)")',
+    'title-case':  'heading in Title Case (house style is sentence case)',
+    'inline-header': 'three or more list items in a row that open with a bold "**Label:**"',
 }
 
 FILLER = [
@@ -102,7 +116,86 @@ REVEAL = [
 ASSISTANT = [
     r"as an ai (?:language )?model", r"as an ai assistant", r"as a (?:large )?language model",
     r"i hope this helps", r"great question", r"i'?m (?:just )?an ai(?: model)?",
+    # Wikipedia:Signs of AI writing, "Collaborative communication", "Knowledge cutoffs", "Prompt refusal".
+    r"you'?re absolutely right", r"of course!", r"would you like (?:me to|a|an|the)\b",
+    r"let me know if", r"is there anything else", r"as of my (?:last )?(?:knowledge |training )?(?:update|cutoff)",
+    r"up to my last (?:training|knowledge) update", r"i (?:cannot|can'?t) (?:provide|offer|give) .{0,40}?,? but i can",
 ]
+
+# ── Wikipedia:Signs of AI writing (retrieved 2026-12-06) ─────────────────────
+# Phrase lists paraphrase the page's "words to watch". Each hit is a prompt to
+# replace the stock phrase with the specific fact, not a verdict on authorship.
+PUFFERY = [
+    r"stands? as (?:a |an )?(?:testament|reminder|symbol|beacon)",
+    r"serves? as (?:a |an )?(?:testament|reminder|symbol)",
+    r"is a (?:testament|reminder) (?:to|of)",
+    r"plays? an? (?:crucial|pivotal|vital|key|significant|central|critical|important) role",
+    r"(?:underscor|highlight)(?:es|ing|ed)? (?:its|the|their|our|your) (?:importance|significance)",
+    r"reflects? (?:a |the )?broader", r"sets? the stage for", r"setting the stage for",
+    r"marks? (?:a |an )?(?:pivotal |significant |major )?(?:shift|turning point|milestone|new era|new chapter)",
+    r"represents? (?:a |an )?(?:significant |major |pivotal )?shift",
+    r"key turning point", r"indelible mark", r"deeply rooted", r"evolving landscape", r"focal point",
+    r"(?:enduring|lasting) (?:legacy|impact|influence)",
+    r"(?:shap|spark)(?:ed|es|ing)? (?:the )?(?:conversations?|discussions?|debates?) (?:about|around|on)",
+    r"forms? part of (?:the |a )?(?:wider|broader)",
+]
+ING_TAIL = re.compile(
+    r",\s+(?:highlighting|underscoring|emphasi[sz]ing|ensuring|reflecting|symboli[sz]ing|contributing to"
+    r"|cultivating|fostering|encompassing|enhancing|showcasing|solidifying|reinforcing|demonstrating"
+    r"|signall?ing|paving the way|cementing)\b", re.I)
+COPULA = [
+    r"serves? as (?:a|an|the)", r"stands? as (?:a|an|the)", r"functions? as (?:a|an|the)",
+    r"operates? as (?:a|an|the)", r"boast(?:s|ed|ing)?", r"holds? the distinction",
+]
+VAGUE_SOURCE = [
+    r"experts? (?:say|agree|argue|warn|note|believe|suggest)",
+    r"(?:studies|research) (?:show|shows|has shown|have shown|suggests?|indicates?)",
+    r"industry reports?", r"observers (?:have )?(?:noted|cited|said)", r"(?:some|many) critics",
+    r"it is widely (?:believed|accepted|known|recognized)",
+    r"(?:many|most) (?:experts|people|businesses|owners) (?:agree|believe|say)",
+    r"maintains? an? (?:active|strong|robust) (?:social media|online|digital) presence",
+    r"(?:featured|profiled|recognized|cited) (?:in|by) (?:numerous|several|various|multiple|many|leading)",
+]
+DISCLAIMER = [
+    r"while (?:specific )?(?:details|information) (?:is|are) (?:limited|scarce)",
+    r"not widely (?:available|documented|disclosed|reported)",
+    r"based on (?:the )?available (?:information|data|sources)",
+    r"in the (?:provided|available) (?:sources|search results|information)",
+    r"does not (?:by itself )?establish", r"should not be confused with",
+    r"should be (?:treated|read|understood|presented|viewed) as .{1,40}? rather than",
+    r"maintains? a low profile", r"keeps? (?:his|her|their) personal (?:life|details) private",
+]
+WRAP_UP_START = re.compile(r"\s*(?:(?:in summary|in conclusion|to sum up|to summari[sz]e)\b|overall,)", re.I)
+WRAP_UP_ANY = re.compile(
+    r"\bdespite (?:these|its|their|the|this) (?:challenges|obstacles|setbacks)\b"
+    r"|\bfaces? (?:several |many |significant |numerous )?challenges\b"
+    r"|^\s*(?:future (?:outlook|prospects)|challenges and \w+)\s*$", re.I)
+# Density rule: one of these is coincidence, two or more in one block is a tell.
+AI_VOCAB = [
+    r"additionally", r"align(?:s|ed|ing)? with", r"boast(?:s|ed|ing)?", r"bolster(?:s|ed|ing)?",
+    r"crucial(?:ly)?", r"deep dive", r"emphasi[sz](?:e|es|ed|ing)", r"enduring", r"enhanc(?:e|es|ed|ing|ement)",
+    r"foster(?:s|ed|ing)?", r"garner(?:s|ed|ing)?", r"highlight(?:s|ed|ing)", r"interplay",
+    r"intricate|intricacies", r"meticulous(?:ly)?", r"pivotal", r"robust", r"showcas(?:e|es|ed|ing)",
+    r"tapestry", r"testament", r"underscor(?:e|es|ed|ing)", r"valuable", r"vibrant", r"multifaceted",
+    r"dependable", r"prioriti[sz](?:e|es|ed|ing)", r"notably", r"resonat(?:e|es|ed|ing) with",
+    r"delv(?:e|es|ed|ing)", r"leverag(?:e|es|ed|ing)", r"landscape", r"quietly", r"seamless(?:ly)?",
+]
+STIFF = [
+    (r"utili[sz](?:e|es|ed|ing|ation)", 'use'), (r"commenc(?:e|es|ed|ing)", 'start'),
+    (r"endeavou?r(?:s|ed|ing)?", 'try'), (r"facilitat(?:e|es|ed|ing)", 'help, run'),
+    (r"ascertain(?:s|ed|ing)?", 'find out'), (r"relocat(?:e|es|ed|ing)", 'move'),
+    (r"authored", 'wrote'), (r"passed away", 'died'), (r"attempt(?:s|ed)? to", 'try to'),
+]
+PLACEHOLDER = re.compile(
+    r"\[(?:your|insert|company|client|business|first|last|full|name|date|city|link|url|product|service|placeholder)"
+    r"\b[^\]]{0,30}\](?!\()"
+    r"|INSERT_[A-Z_]+|lorem ipsum|\b20\d\d-(?:xx|XX)-(?:xx|XX)\b|example\.com/"
+    r"|oaicite|contentReference|turn\d+search\d+|citeturn|[-]"
+    r"|utm_source=(?:chatgpt\.com|openai|copilot\.com|perplexity|claude\.ai|gemini)", re.I)
+MD_LEFTOVER = re.compile(r"\*\*[^*\n]+\*\*|^\s{0,3}#{1,6}\s|```|\[[^\]\n]+\]\(https?://")
+INLINE_HEADER = re.compile(r"^\s*(?:[-*+•]|\d+[.)])\s+\*\*[^*\n]{1,60}\*\*")
+TITLE_SMALL = {'a', 'an', 'the', 'and', 'or', 'but', 'nor', 'of', 'to', 'in', 'for', 'on', 'with', 'at',
+               'by', 'vs', 'via', 'as', 'from', 'into', 'per'}
 
 MASTER_TEMPLATE = re.compile(
     r"\bmaster(?:ing)? .{1,40}? in (?:\d+|one|two|three|five|seven|ten|thirty) "
@@ -114,6 +207,7 @@ CONTRAST = [
     r"\bnot just\b", r"\bmore than just\b", r"\bnot only\b.{0,60}\bbut\b",
     r"\b(?:is|was|are)n'?t (?:just |only |about )?(?:a |an |the )?[^.,;!?]{1,40}[,;.]\s+(?:it|this|that|they)(?:'s| is| are|'re)\b",
     r"\bisn'?t about\b.{0,60}\bit'?s about\b",
+    r"\bno [^,.;]{1,25}, no [^,.;]{1,25},? (?:just|only)\b",   # "No X, no Y, just Z" (Wikipedia)
 ]
 
 ARROW = re.compile(r"[←-⇿➡➔-➿⬅-⬇➜]|->|=>")
@@ -137,6 +231,10 @@ FILLER_RE, HEDGE_RE, VOCAB_RE, CONTRAST_RE = (
     [re.compile(p, re.I) for p in CONTRAST])
 REVEAL_RE, ASSISTANT_RE = compile_list(REVEAL), compile_list(ASSISTANT)
 REJECTED_RE = [(re.compile(p, re.I), label) for p, label in REJECTED]
+PUFFERY_RE, COPULA_RE, VAGUE_SOURCE_RE, DISCLAIMER_RE, AI_VOCAB_RE = (
+    compile_list(PUFFERY), compile_list(COPULA), compile_list(VAGUE_SOURCE),
+    compile_list(DISCLAIMER), compile_list(AI_VOCAB))
+STIFF_RE = [(re.compile(rf"(?<![\w-])(?:{p})(?![\w-])", re.I), plain) for p, plain in STIFF]
 
 
 # ── input cleanup ────────────────────────────────────────────────────────────
@@ -214,7 +312,9 @@ def first_word(s):
     return w[0].lower() if w else ''
 
 
-def audit(lines, skip):
+def audit(lines, skip, raw_lines=None, md_check_lines=None):
+    """raw_lines: the source as typed, for placeholder and inline-header checks.
+    md_check_lines: lines to scan for leftover Markdown (only for HTML or plain-text input)."""
     hits = []
 
     def add(rule, line_no, text, note=''):
@@ -297,6 +397,28 @@ def audit(lines, skip):
         for m in PROOF.finditer(s):
             add('proof', line_no, s, m.group(0))
 
+        # Wikipedia:Signs of AI writing.
+        for rule, rxs in (('puffery', PUFFERY_RE), ('copula', COPULA_RE),
+                          ('vague-source', VAGUE_SOURCE_RE), ('disclaimer', DISCLAIMER_RE)):
+            m = next((rx.search(low) for rx in rxs if rx.search(low)), None)
+            if m:
+                add(rule, line_no, s, m.group(0))
+        if not is_heading and len(words(s)) >= 10:
+            m = ING_TAIL.search(s)
+            if m:
+                add('ing-tail', line_no, s, m.group(0).strip(', '))
+        if WRAP_UP_START.match(low) or WRAP_UP_ANY.search(s):
+            add('wrap-up', line_no, s)
+        for rx, plain in STIFF_RE:
+            m = rx.search(low)
+            if m:
+                add('stiff-word', line_no, s, f'{m.group(0)} -> {plain}')
+        if is_heading:
+            ws = words(s)
+            long_ws = [w for w in ws if w.lower() not in TITLE_SMALL and len(w) >= 4]
+            if len(long_ws) >= 4 and all(w[0].isupper() for w in long_ws):
+                add('title-case', line_no, s)
+
     # Sequence rules. A heading starts a new run.
     not_rx = r"(?:it'?s|this is|that'?s|it is) not\b|(?:it|this|that) isn'?t\b"
     run, short = [], []
@@ -347,11 +469,54 @@ def audit(lines, skip):
             para.append(ln)
             continue
         if para:
-            n = len([s for s in SENT_SPLIT.split(' '.join(para)) if s.strip()])
+            joined = ' '.join(para)
+            sents = [s for s in SENT_SPLIT.split(normalise(joined)) if s.strip()]
+            n = len(sents)
+            snippet = joined[:120] + ('...' if len(joined) > 120 else '')
             if n >= 5:
-                add('dense', start, ' '.join(para)[:120] + ('...' if len(' '.join(para)) > 120 else ''),
-                    f'{n} sentences')
+                add('dense', start, snippet, f'{n} sentences')
+            # Even rhythm: every sentence 8 to 20 words with little spread. Wikipedia notes
+            # newer models settle into this when dashes are banned; its source is weak.
+            lens = [len(words(s)) for s in sents]
+            if n >= 4 and all(8 <= k <= 20 for k in lens) and max(lens) - min(lens) <= 6:
+                add('uniform', start, snippet, f'sentence lengths {lens}')
         para, start = [], None
+
+    # AI vocabulary density, per block of consecutive non-blank lines (lists included).
+    block, bstart = [], None
+    for idx, raw in enumerate(lines + [''], 1):
+        ln = normalise(raw).strip()
+        if ln and not HEADING.match(ln):
+            bstart = bstart or idx
+            block.append(ln)
+            continue
+        if block:
+            text = ' '.join(block).lower()
+            found = sorted({rx.search(text).group(0) for rx in AI_VOCAB_RE if rx.search(text)})
+            if len(found) >= 2:
+                joined = ' '.join(block)
+                add('ai-vocab', bstart, joined[:120] + ('...' if len(joined) > 120 else ''), ', '.join(found))
+        block, bstart = [], None
+
+    # Source-level checks: placeholders and chatbot artifacts survive in URLs, which the
+    # prose pass strips, so they run on the raw source.
+    for idx, raw in enumerate(raw_lines or [], 1):
+        m = PLACEHOLDER.search(raw)
+        if m:
+            add('placeholder', idx, raw.strip(), m.group(0))
+    run_start, run_len = None, 0
+    for idx, raw in enumerate((raw_lines or []) + [''], 1):
+        if INLINE_HEADER.match(raw):
+            run_start = run_start or idx
+            run_len += 1
+            continue
+        if run_len >= 3:
+            add('inline-header', run_start, (raw_lines or [''])[run_start - 1].strip(), f'{run_len} items')
+        run_start, run_len = None, 0
+    for idx, raw in enumerate(md_check_lines or [], 1):
+        m = MD_LEFTOVER.search(raw)
+        if m:
+            add('markdown', idx, raw.strip(), m.group(0).strip())
 
     # De-duplicate (same line, rule, note) and sort by line.
     seen, out = set(), []
@@ -385,11 +550,14 @@ def main(argv):
             sys.exit(f'unknown rule(s): {", ".join(sorted(unknown))}. See --list-rules.')
         del argv[i:i + 2]
 
+    md_check = None
     if argv[0] == '--text':
-        lines = markdown_lines(' '.join(argv[1:]).replace('\\n', '\n'))
+        src = ' '.join(argv[1:]).replace('\\n', '\n')
+        lines = markdown_lines(src)
         label = 'pasted text'
     elif argv[0] == '-':
-        lines = markdown_lines(sys.stdin.read())
+        src = sys.stdin.read()
+        lines = markdown_lines(src)
         label = 'stdin'
     else:
         path = argv[0]
@@ -397,13 +565,20 @@ def main(argv):
             src = open(path, encoding='utf-8', errors='replace').read()
         except OSError as e:
             sys.exit(f'cannot read {path}: {e.strerror}')
-        lines = html_to_lines(src) if path.lower().endswith(('.html', '.htm')) else markdown_lines(src)
+        if path.lower().endswith(('.html', '.htm')):
+            lines = html_to_lines(src)
+            # Markdown has no business in rendered HTML. html_to_lines marks <h1>-<h6> with '# ', so drop that.
+            md_check = [re.sub(r'^\s*# ', '', l) for l in lines]
+        else:
+            lines = markdown_lines(src)
+            if path.lower().endswith('.txt'):
+                md_check = src.split('\n')   # plain-text copy headed for a page or an email
         label = path
 
     if not any(l.strip() for l in lines):
         sys.exit('no copy to check: empty input')
 
-    hits = audit(lines, skip)
+    hits = audit(lines, skip, raw_lines=src.split('\n'), md_check_lines=md_check)
     print(f'{label}: {len(hits)} flag(s)\n')
     for line_no, rule, text, note in hits:
         quote = text if len(text) <= 160 else text[:157] + '...'

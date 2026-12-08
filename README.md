@@ -31,7 +31,7 @@ Then ask it to "run an AI slop check on this draft" or "review this page for AI 
 
 ## The copy skill's scripts
 
-- `scripts/check_tells.py` flags the mechanical patterns (repetition, false contrasts, staccato runs, filler, stock reveals, leaked chatbot phrasing, buzzwords, colons, em dashes, arrows) with line numbers. Python standard library only, no network.
+- `scripts/check_tells.py` flags the mechanical patterns (repetition, false contrasts, staccato runs, filler, stock reveals, leaked chatbot phrasing, buzzwords, colons, em dashes, arrows, plus significance inflation, "-ing" tails, "serves as" phrasing, vague sources, chatbot disclaimers, formula wrap-ups, AI-vocabulary clusters, stiff words, even sentence rhythm, placeholders and chatbot citation artifacts, leftover Markdown, Title Case headings, and bold-label lists) with line numbers. Run `--list-rules` for all 34. Python standard library only, no network.
 - `scripts/second_pass.sh` hands a draft to a different model family for an edit, Codex for a Claude draft or Claude for a ChatGPT draft, because a model doesn't hear its own habits. Without the other CLI installed it prints a prompt to paste instead.
 - `scripts/detect_ai.sh` scores a draft with [Desklib's AI-text detector](https://huggingface.co/desklib/ai-text-detector-v1.01) for the whole draft, each section and each long paragraph. It needs [uv](https://docs.astral.sh/uv/); the first run builds a Python venv and downloads the model (about 1.7 GB), and later runs work offline. Treat the score as a weak signal. A low score never clears a draft.
 
@@ -41,7 +41,7 @@ None of them can tell whether a person or a model wrote something, the detector 
 
 ## Credits
 
-The copy skill and the banned-patterns checklist are original to this repo, including the specific AI phrases and sentence patterns they flag. The idea of a scripted check before and after the model edit, and of a second edit by a rival model, comes from [SlopMonster](https://github.com/ItsssssJack/SlopMonster) (MIT); the rules and scripts here are written for this repo. The detector downloads [desklib/ai-text-detector-v1.01](https://huggingface.co/desklib/ai-text-detector-v1.01) (MIT) at runtime, and none of its weights are stored here.
+The copy skill and the banned-patterns checklist are original to this repo, including the specific AI phrases and sentence patterns they flag. Patterns 10 to 16 and the checks added in December 2026 summarize Wikipedia's field guide [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (CC BY-SA 4.0), paraphrased in `copy/ai-slop-check/references/wikipedia-signs-of-ai-writing.md`. The idea of a scripted check before and after the model edit, and of a second edit by a rival model, comes from [SlopMonster](https://github.com/ItsssssJack/SlopMonster) (MIT); the rules and scripts here are written for this repo. The detector downloads [desklib/ai-text-detector-v1.01](https://huggingface.co/desklib/ai-text-detector-v1.01) (MIT) at runtime, and none of its weights are stored here.
 
 The pre-publish checklist starts from the content strategies Lily Ray examined in her Search Engine Journal article "It Works Until It Doesn't: AI Content Strategies That Backfire," and adds its own checks: the AI phrases and sentence patterns to cut, a logo-swap test for originality, Google's guidance on reviewing AI content, and pacing for new pages.
 

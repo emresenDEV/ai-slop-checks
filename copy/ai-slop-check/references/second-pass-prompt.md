@@ -16,6 +16,10 @@ Rewrite any sentence that does one of these:
 - Uses buzzwords such as delve, seamless, unlock, elevate, leverage, robust, journey, landscape, transformative, game-changing, quietly, grounded, or navigate as a metaphor, or a "From X to Y" or "Master X in N days" title.
 - Uses a colon anywhere except to introduce a bulleted or numbered list directly underneath it, including in headings. Join the two halves into one sentence rather than splitting them into two short ones.
 - Uses an em dash, an arrow glyph in a CTA or link, emoji, or more than one exclamation point.
+- Inflates significance ("stands as a testament to," "plays a pivotal role," "marks a shift"), tacks an "-ing" comment onto the end of a sentence (", highlighting its commitment to..."), or dodges "is" and "has" ("serves as," "boasts"). Replace it with the specific fact.
+- Cites a vague authority ("experts say," "studies show," "industry reports") or ends a paragraph by restating it ("In summary," "Overall," "Despite these challenges").
+- Cycles synonyms for one thing (the audit, the assessment, the review). Use the same plain word each time.
+- Contains chatbot citation artifacts ("oaicite," "turn0search0," "utm_source=chatgpt.com" on a link). Remove them. List any unfilled template text such as "[Your Name]" in the notes instead of filling it in.
 
 Absolute rules:
 - Never invent a fact, number, testimonial, client, rating or result. If a claim needs proof the draft doesn't supply, leave a placeholder like [needs proof] and say so in the notes.
